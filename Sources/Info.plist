@@ -17,11 +17,13 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.10.6</string>
+    <string>0.10.14</string>
     <key>CFBundleVersion</key>
-    <string>16</string>
+    <string>24</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>MagicTouch reads the Finder selection to open the AirDrop sharing sheet.</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>26.0</string>
     <key>LSUIElement</key>
     <true/>
 </dict>

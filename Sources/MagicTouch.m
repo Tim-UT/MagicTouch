@@ -421,7 +421,7 @@ static void receiveFrame(TrackpadFrame frame, void *context) {
 }
 
 - (void)windowFocusChanged:(NSNotification *)notification {
-    BOOL settingsFocused = NSApp.isActive && NSApp.keyWindow != nil;
+    BOOL settingsFocused = NSApp.isActive && NSApp.keyWindow != nil && !_wheel.ownsKeyboardFocus;
     BOOL gesturesEnabled = [NSUserDefaults.standardUserDefaults boolForKey:@"enabled"];
     BOOL allowed = _listening && (_testing ? _testWindow.isKeyWindow : gesturesEnabled && !settingsFocused);
     atomic_store(&_canClaim, allowed);
@@ -480,7 +480,13 @@ static void receiveFrame(TrackpadFrame frame, void *context) {
         _wheelScreenTop = NSMaxY(NSScreen.screens.firstObject.frame);
         _wheelSelection = GesturePress;
         [_wheel showBindings:_gestureBindings alternate:_alternate timing:_commitTiming
-            centerRadius:_wheelCenterRadius at:NSEvent.mouseLocation];
+            centerRadius:_wheelCenterRadius at:NSEvent.mouseLocation preferActiveAppearance:!_testing];
+        if (_trace) {
+            NSRunningApplication *foreground = NSWorkspace.sharedWorkspace.frontmostApplication;
+            fprintf(stdout, "wheel key=%d foreground=%d target=%d\n",
+                _wheel.ownsKeyboardFocus, foreground.processIdentifier, _context.pid);
+            fflush(stdout);
+        }
         if (!_testing && claim == DragClaimed && _context.scene == SceneFinder) {
             NSArray *actions = [BindingsForScene(_scenes, _activeScene, NO).allValues
                 arrayByAddingObjectsFromArray:BindingsForScene(_scenes, _activeScene, YES).allValues];

@@ -1,12 +1,23 @@
 # MagicTouch
 
-[English](README.md) · [开发手册](DEVELOPMENT.zh-Hans.md)
+[English](README.md) · [使用说明](INSTRUCTIONS.zh-Hans.md) · [开发手册](DEVELOPMENT.zh-Hans.md) · [下载 v0.10.14](https://github.com/Tim-UT/MagicTouch/releases/tag/v0.10.14)
 
 原生 macOS 菜单栏工具，可独立运行，无需额外安装 Hammerspoon。把单指重按和重按后的四向拖动映射到快捷键、Shell 命令、指定应用或系统动作。
 
-[使用说明](INSTRUCTIONS.zh-Hans.md) · [开发手册](DEVELOPMENT.zh-Hans.md)
+
+## 当前效果
+
+![压力图的 3D 点云、俯视、正视和侧视](Github/pressure%20map%20overview.png)
+
+![压力图响应轻触和按压的动态演示](Github/pressure%20map%20gif.gif)
+
+![带四个方向动作的 Liquid Glass 重按轮盘](Github/liquid%20glass%20gesture%20ring.png)
+
+目前 Liquid Glass 轮盘在复杂背景上可读性一般。较长的动作名称会被截断，选中方向也有时不够醒目。
 
 ## 运行
+
+App 需要 macOS 26 或更新版本。下载包适用于 Apple 芯片 Mac，使用临时签名，未经过 Apple 公证。若要从源码构建，请安装包含 macOS 26 SDK 的 Xcode 命令行工具。
 
 ```sh
 ./scripts/build.sh

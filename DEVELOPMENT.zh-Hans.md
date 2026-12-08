@@ -1,10 +1,10 @@
 # MagicTouch 开发手册
 
-适用源码版本为 **0.10.6，构建 16**。本文面向需要构建、调试和扩展 MagicTouch 的开发者。日常配置见 [中文 README](README.zh-Hans.md)，触控板接口的逆向调查和早期实验见 [研究记录](RESEARCH.md)。
+适用源码版本为 **0.10.14，构建 24**。本文面向需要构建、调试和扩展 MagicTouch 的开发者。日常配置见 [中文 README](README.zh-Hans.md)，触控板接口的逆向调查和早期实验见 [研究记录](RESEARCH.md)。
 
 ## 1. 开发环境与首次运行
 
-项目使用 Objective-C、C 和 macOS 系统框架，通过 Bash 脚本构建。主程序是原生 AppKit 菜单栏应用，另有一个独立的触觉校准进程。仓库没有 Xcode 工程、SwiftPM 包或第三方运行时依赖。已有实机基线是 Apple Silicon Mac15,13 与 macOS 26.5.2（25F84）。本次文档核对使用 macOS 26.2 SDK。系统版本和 SDK 版本可以不同。
+项目使用 Objective-C、C、Swift 和 macOS 系统框架，通过 Bash 脚本构建。新版轮盘使用 SwiftUI Liquid Glass，需要 macOS 26 和 macOS 26 SDK。主程序是原生 AppKit 菜单栏应用，另有一个独立的触觉校准进程。仓库没有 Xcode 工程、SwiftPM 包或第三方运行时依赖。已有实机基线是 Apple Silicon Mac15,13 与 macOS 26.5.2（25F84）。本次文档核对使用 macOS 26.2 SDK。系统版本和 SDK 版本可以不同。
 
 在仓库根目录执行：
 
@@ -45,7 +45,7 @@ open Release/MagicTouch.app --args --panel
 | [TrackpadContacts.c](Sources/TrackpadContacts.c) · [头文件](Sources/TrackpadContacts.h) | 动态加载 MultitouchSupport，枚举设备并回调接触帧 |
 | [DragFilter.m](Sources/DragFilter.m) | Quartz Session 事件拦截、压力解包、鼠标移动转发、Esc 拦截和原生右键菜单事件 |
 | [Gestures.h](Sources/Gestures.h) | 手势枚举、确认时机、纯 C 提交状态机、按坐标判定方向 |
-| [GestureWheel.m](Sources/GestureWheel.m) | 不抢焦点的轮盘窗口、屏幕边缘约束、绘制和选区判定 |
+| [GestureWheel.m](Sources/GestureWheel.m) · [GlassAnnulus.swift](Sources/GlassAnnulus.swift) | 非激活轮盘窗口、Liquid Glass 圆环、屏幕边缘约束和选区判定 |
 | [Scenes.m](Sources/Scenes.m) | 场景标识、绑定合并、前台程序和选区上下文、Finder 文件快照、窗口摆放 |
 | [ControlPanel.m](Sources/ControlPanel.m) | 绑定编辑、按键录制、场景和外观偏好、权限入口 |
 | [ActionLibrary.m](Sources/ActionLibrary.m) | 静态动作与快捷键目录、搜索、运行中应用菜单和 Finder 菜单的发现 |
@@ -102,10 +102,10 @@ Esc 只有在轮盘待确认时才会取消该轮盘，输入配对的 key down�
 
 ### 轮盘与指针坐标
 
-- 轮盘是约 304 × 304 点的无边框、非激活 AppKit 面板，忽略鼠标输入。面板以开启时的指针为首选中心，并约束在光标所在屏幕的 `visibleFrame` 内。
+- 轮盘是320 × 320 点的无边框、非激活 AppKit 面板，忽略鼠标输入。轮盘可以成为 key window 以显示激活态的玻璃材质，同时保留前台应用。面板以开启时的指针为首选中心，并约束在光标所在屏幕的 `visibleFrame` 内。
 - 进入 C 之前的 B 拖动交给前台应用。轮盘接管后，`DragFilter` 把后续左键拖动转换为普通鼠标移动，并将该事件的绝对位置交给轮盘。这个路径保证 C 和 B 阶段也能更新高亮。手指回到 A 时，普通鼠标移动同样更新位置。
 - Quartz 事件使用顶端为参考的屏幕坐标，AppKit 使用底端为参考的坐标。轮盘开启时记住主屏幕的顶部坐标，移动事件以 `(x, screenTop - y)` 换算。
-- 以轮盘实际中心为基准，圆形中心区先于方向判定。区外用绝对位移较大的轴选择上下左右。屏幕边缘会内缩轮盘，距离开启位置 2 点内仍视作原地按压。中心半径由已存的 `dragDistance` 转成屏幕点，为 `round(46 * sqrt(distance / 0.08))`，默认 46 点。
+- 以轮盘实际中心为基准，圆形中心区先于方向判定。区外用绝对位移较大的轴选择上下左右。屏幕边缘会内缩轮盘，距离开启位置 2 点内仍视作原地按压。中心半径由已存的 `dragDistance` 转成屏幕点，为 `70.4 + (sqrt(distance / 0.08) - 1) * 32`，默认 70.4 点。外圈半径为 154 点，超出外圈时不高亮选区。
 - 高亮和提交共用最后的屏幕光标选区。轮盘没有独立的触点蓝点。无活动拦截的局部阶段测试使用 `NSEvent.mouseLocation`。
 - Option 会重新解析同一场景的备用轮盘。切换时不重设开启位置，最后按确认时采用的绑定执行。
 
@@ -278,7 +278,7 @@ xcrun clang -std=c17 -Wall -Wextra -Werror -ISources     .build/dev-tests/lift.c
 
 ## 9. 发布与维护
 
-- 版本号位于 [Sources/Info.plist](Sources/Info.plist) 的 `CFBundleShortVersionString` 和 `CFBundleVersion`，当前分别为 0.10.6 和 16。保持 bundle ID 稳定便于偏好延续。
+- 版本号位于 [Sources/Info.plist](Sources/Info.plist) 的 `CFBundleShortVersionString` 和 `CFBundleVersion`，当前分别为 0.10.14 和 24。保持 bundle ID 稳定便于偏好延续。
 - 完整 Xcode 使用 [Design/AppIcon.icon](Design/AppIcon.icon) 编译 `Assets.car` 并写入 `CFBundleIconName`。命令行工具构建使用 [AppIcon.icns](Resources/AppIcon.icns)。菜单栏模板图标独立存放。
 - 发布前先将产物构建到干净目录。确认 helper 可执行、两种语言资源完整、签名验证通过，再完成硬件矩阵中与本次改动相关的项目。
 - 默认 ad hoc 签名用于本机开发。对外发布前按发布团队的签名与公证流程处理。当前构建脚本负责本地签名和检查，CI 也只构建和验证。

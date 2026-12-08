@@ -314,6 +314,10 @@
 "Temporal smoothing" = "时间平滑";
 "Preview delay" = "预览延迟";
 "Influence radius" = "影响半径";
-"%.1f s" = "%.1f 秒";
+"%.2f s" = "%.2f 秒";
+"%.2f cm" = "%.2f 厘米";
+"Camera direction" = "相机方向";
+"Perpendicular to X" = "垂直于 X 轴";
+"Perpendicular to Y" = "垂直于 Y 轴";
 "Contacts %d   ·   Smoothed peak %.0f → %.3f   ·   X %.2f   Y %.2f" = "触点 %d   ·   平滑后的峰值 %.0f → %.3f   ·   X %.2f   Y %.2f";
 "Choose a file name for the pressure recording." = "请选择原始压力记录的文件名。";

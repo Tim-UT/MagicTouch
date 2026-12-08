@@ -9,7 +9,19 @@ xcrun clang -std=c17 -Wall -Wextra -Werror -O2 -c Sources/TrackpadContacts.c -o 
 flags=(-fobjc-arc -O2 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-deprecated-declarations)
 frameworks=(-framework AppKit -framework ApplicationServices -framework CoreFoundation -framework Carbon -framework IOKit)
 xcrun clang "${flags[@]}" Sources/HapticCalibration.m Sources/Localization.m "$out/contacts.o" "${frameworks[@]}" -o "$app/Contents/Helpers/haptic-calibration"
-xcrun clang "${flags[@]}" Sources/MagicTouch.m Sources/Localization.m Sources/ControlPanel.m Sources/ActionLibrary.m Sources/Actions.m Sources/SystemActions.m Sources/MenuActions.m Sources/Scenes.m Sources/GestureWheel.m Sources/DragFilter.m Sources/PressureMap.m Sources/PressureRecording.m "$out/contacts.o" "${frameworks[@]}" -o "$app/Contents/MacOS/MagicTouch"
+swift_build_dir="$(mktemp -d "$out/swift.XXXXXX")"
+trap 'rm -rf "$swift_build_dir"' EXIT
+source scripts/swift-build-env.sh
+sdk="$(xcrun --show-sdk-path)"
+xcrun swiftc ${swift_args[@]+"${swift_args[@]}"} -parse-as-library -O -warnings-as-errors \
+    -target "$(uname -m)-apple-macosx26.0" -sdk "$sdk" -module-name MagicTouchGlass \
+    -emit-object -emit-objc-header-path "$swift_build_dir/MagicTouchGlass-Swift.h" \
+    Sources/GlassAnnulus.swift -o "$swift_build_dir/GlassAnnulus.o"
+xcrun clang "${flags[@]}" -mmacosx-version-min=26.0 -I "$swift_build_dir" \
+    Sources/MagicTouch.m Sources/Localization.m Sources/ControlPanel.m Sources/ActionLibrary.m Sources/Actions.m \
+    Sources/SystemActions.m Sources/MenuActions.m Sources/Scenes.m Sources/GestureWheel.m Sources/DragFilter.m \
+    Sources/PressureMap.m Sources/PressureRecording.m "$out/contacts.o" \
+    "$swift_build_dir/GlassAnnulus.o" -L "$sdk/usr/lib/swift" "${frameworks[@]}" -o "$app/Contents/MacOS/MagicTouch"
 cp Sources/Info.plist "$app/Contents/Info.plist"
 ditto Resources "$app/Contents/Resources"
 cp LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"

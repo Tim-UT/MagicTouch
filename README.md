@@ -2,11 +2,21 @@
 
 A macOS menu bar app for one-finger Force Click gestures and real-time 3D trackpad pressure visualization. Open a configurable action wheel, or use 3D Touch Mode to open the frontmost app’s native context menu and choose an item by releasing pressure.
 
-[简体中文](README.zh-Hans.md) · [User guide](INSTRUCTIONS.md) · [开发手册](DEVELOPMENT.zh-Hans.md)
+[简体中文](README.zh-Hans.md) · [User guide](INSTRUCTIONS.md) · [Developer guide (中文)](DEVELOPMENT.zh-Hans.md) · [Download v0.10.14](https://github.com/Tim-UT/MagicTouch/releases/tag/v0.10.14)
+
+## Preview
+
+![Trackpad pressure map with a 3D point cloud and top, front, and side views](Github/pressure%20map%20overview.png)
+
+![Animated demo of the pressure map responding to touch and Force Click](Github/pressure%20map%20gif.gif)
+
+![Liquid Glass gesture ring with four directional actions](Github/liquid%20glass%20gesture%20ring.png)
+
+The current Liquid Glass ring is harder to read over busy backgrounds. Long action names can be truncated, and the selected direction can be subtle.
 
 ## Build and run
 
-Install Apple’s Xcode Command Line Tools if needed, then run the following commands from this directory.
+On macOS 26 or later, install Apple’s Xcode Command Line Tools with the macOS 26 SDK if needed, then run the following commands from this directory.
 
 ```sh
 ./scripts/build.sh
@@ -47,4 +57,4 @@ Google Translate sends the selected text to Google when you run a translation ge
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [MIT license](LICENSE)
 
-GitHub Actions builds and checks the macOS bundle. Local builds are ad hoc signed. A public binary intended for direct download should be Developer ID signed and notarized before release. Rebuilding with an ad hoc signature may require granting Accessibility again. [Apple distribution documentation](https://developer.apple.com/developer-id/)
+GitHub Actions builds and checks the macOS bundle. The downloadable ZIP contains an ad hoc-signed Apple silicon build without Apple notarization. You can also build from source using the steps above. Rebuilding may require granting Accessibility again.

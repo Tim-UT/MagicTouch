@@ -15,6 +15,7 @@ typedef struct {
     int angle;
     PressureView primaryView;
     BOOL below;
+    BOOL cameraAcrossY;
     BOOL ripples;
     BOOL axes;
     BOOL temporalSmoothing;
@@ -34,8 +35,7 @@ enum { MaxColumns = 120, MaxRows = 83, PressureLimit = 3200, MaxRipples = 6 };
 static const CGFloat CameraDistance = 20;
 static const CGFloat PlotDepth = 2;
 static const float ShapeExponent = 2.6f;
-static const float PressureRadiusX = 0.090f;
-static const float PressureRadiusY = 0.132f;
+static const float DefaultPressureRadiusCM = 1.2f;
 enum { MinRadiusPercent = 50, DefaultRadiusPercent = 100, MaxRadiusPercent = 200, RadiusStep = 5 };
 enum { AxisTickLimit = 8 };
 
@@ -85,6 +85,7 @@ typedef struct {
     TrackpadContact contacts[TrackpadMaxContacts];
     float minimum;
     float peak;
+    float focusX;
     float focusY;
     float focusPressure;
     float colorStrength;
@@ -103,12 +104,12 @@ static CGFloat pointColorFraction(const PressureField *field, int x, int y) {
     return field->temporalColors ? field->temporalColors[y][x] : colorFraction(field, field->values[y][x]);
 }
 
-static int buildField(PressureField *field, TrackpadFrame frame, PressureDisplaySettings settings) {
+static int buildField(PressureField *field, TrackpadFrame frame, NSSize size, PressureDisplaySettings settings) {
     const int columns[] = {45, 90, 120};
     const int rows[] = {31, 62, 83};
     *field = (PressureField){.rows = rows[settings.density], .columns = columns[settings.density]};
-    const float radiusScale = settings.radiusPercent / 100.0f;
-    const float radiusX = PressureRadiusX * radiusScale, radiusY = PressureRadiusY * radiusScale;
+    const float radius = DefaultPressureRadiusCM * settings.radiusPercent / 100.0f;
+    const float scaleX = size.width / radius, scaleY = size.height / radius;
     const float limit = sampledPressure(PressureLimit);
     int strongest = 0;
     for (int i = 0; i < frame.fingers && i < TrackpadMaxContacts; i++) {
@@ -120,20 +121,20 @@ static int buildField(PressureField *field, TrackpadFrame frame, PressureDisplay
         if (touch.force > field->contacts[strongest].force) strongest = field->count;
         field->contacts[field->count++] = touch;
 
-        // Convert the contact before spreading it with the generalized Gaussian.
+        // Rotate the one-dimensional kernel about its center in physical distance.
         const float sample = sampledPressure(touch.force);
-        float horizontal[MaxColumns];
+        float horizontalSquared[MaxColumns];
         for (int x = 0; x < field->columns; x++) {
-            float dx = (x / (float)(field->columns - 1) - touch.x) / radiusX;
-            horizontal[x] = expf(-0.5f * powf(fabsf(dx), ShapeExponent));
+            float dx = (x / (float)(field->columns - 1) - touch.x) * scaleX;
+            horizontalSquared[x] = dx * dx;
         }
         for (int y = 0; y < field->rows; y++) {
-            float dy = (y / (float)(field->rows - 1) - touch.y) / radiusY;
-            float vertical = expf(-0.5f * powf(fabsf(dy), ShapeExponent));
-            float amplitude = sample * vertical;
+            float dy = (y / (float)(field->rows - 1) - touch.y) * scaleY;
+            float ySquared = dy * dy;
             for (int x = 0; x < field->columns; x++) {
                 // Soft addition fills a fraction of the remaining headroom at each point.
-                float contribution = amplitude * horizontal[x];
+                float distanceSquared = horizontalSquared[x] + ySquared;
+                float contribution = sample * expf(-0.5f * powf(distanceSquared, ShapeExponent / 2));
                 float accumulated = field->values[y][x];
                 field->values[y][x] = accumulated + contribution * (1 - accumulated / limit);
             }
@@ -143,10 +144,10 @@ static int buildField(PressureField *field, TrackpadFrame frame, PressureDisplay
     TrackpadContact strongestTouch = field->contacts[strongest];
     float peakDistance = INFINITY;
     for (int y = 0; y < field->rows; y++) {
-        float dy = y / (float)(field->rows - 1) - strongestTouch.y;
+        float dy = (y / (float)(field->rows - 1) - strongestTouch.y) * size.height;
         for (int x = 0; x < field->columns; x++) {
             float value = field->values[y][x];
-            float dx = x / (float)(field->columns - 1) - strongestTouch.x;
+            float dx = (x / (float)(field->columns - 1) - strongestTouch.x) * size.width;
             float distance = dx * dx + dy * dy;
             if (value > field->peak || (value == field->peak && distance < peakDistance)) {
                 field->peak = value;
@@ -159,6 +160,7 @@ static int buildField(PressureField *field, TrackpadFrame frame, PressureDisplay
             field->side[y] = fmaxf(field->side[y], value);
         }
     }
+    field->focusX = field->peak > 0 ? field->peakX / (float)(field->columns - 1) : 0.5f;
     field->focusY = field->peak > 0 ? field->peakY / (float)(field->rows - 1) : 0.5f;
     field->focusPressure = field->peak;
     field->colorStrength = field->peak > field->minimum ? 1 : 0;
@@ -218,6 +220,7 @@ typedef struct {
     CGFloat cosElevation;
     CGFloat focalLength;
     CGPoint center;
+    BOOL acrossY;
 } Camera;
 
 typedef struct {
@@ -225,27 +228,31 @@ typedef struct {
     CGFloat viewDepth;
 } ProjectedPoint;
 
-static ProjectedPoint project(Camera camera, CGFloat x, CGFloat y, CGFloat z) {
-    // The camera sits 20 cm from the pad center and looks along the Y / Z plane.
-    CGFloat depth = CameraDistance + y * camera.cosElevation - z * camera.sinElevation;
-    CGFloat up = y * camera.sinElevation + z * camera.cosElevation;
+static ProjectedPoint projectCameraAxes(Camera camera, CGFloat across, CGFloat receding, CGFloat z) {
+    CGFloat depth = CameraDistance + receding * camera.cosElevation - z * camera.sinElevation;
+    CGFloat up = receding * camera.sinElevation + z * camera.cosElevation;
     CGFloat magnification = camera.focalLength / depth;
     return (ProjectedPoint){
-        .position = CGPointMake(camera.center.x + x * magnification, camera.center.y + up * magnification),
+        .position = CGPointMake(camera.center.x + across * magnification, camera.center.y + up * magnification),
         .viewDepth = depth
     };
 }
 
-static Camera fittedCamera(NSRect rect, NSSize size, BOOL below, int angle) {
-    CGFloat radians = angle * M_PI / 180;
-    Camera camera = {.sinElevation = sin(radians) * (below ? -1 : 1), .cosElevation = cos(radians), .focalLength = 1};
+static ProjectedPoint project(Camera camera, CGFloat x, CGFloat y, CGFloat z) {
+    return camera.acrossY ? projectCameraAxes(camera, -y, x, z) : projectCameraAxes(camera, x, y, z);
+}
+
+static Camera fittedCamera(NSRect rect, NSSize size, PressureDisplaySettings settings) {
+    CGFloat radians = settings.angle * M_PI / 180;
+    Camera camera = {.sinElevation = sin(radians) * (settings.below ? -1 : 1), .cosElevation = cos(radians),
+                     .focalLength = 1, .acrossY = settings.cameraAcrossY};
     CGFloat minX = 0, maxX = 0, minY = 0, maxY = 0;
-    CGFloat halfWidth = size.width / 2;
-    CGFloat halfHeight = size.height / 2;
+    CGFloat halfWidth = (camera.acrossY ? size.height : size.width) / 2;
+    CGFloat halfDepth = (camera.acrossY ? size.width : size.height) / 2;
     for (int ix = -1; ix <= 1; ix += 2) {
         for (int iy = -1; iy <= 1; iy += 2) {
             for (int depth = 0; depth <= 1; depth++) {
-                CGPoint point = project(camera, ix * (halfWidth + 0.7), iy * halfHeight, -depth * PlotDepth).position;
+                CGPoint point = projectCameraAxes(camera, ix * (halfWidth + 0.7), iy * halfDepth, -depth * PlotDepth).position;
                 minX = fmin(minX, point.x);
                 maxX = fmax(maxX, point.x);
                 minY = fmin(minY, point.y);
@@ -394,32 +401,32 @@ static void drawPointSprites(CGContextRef ctx, NSRect rect, Camera camera, const
 
 static void drawPointCloud(CGContextRef ctx, NSRect rect, NSRect viewport, const PressureField *field, NSSize size,
                            PressureDisplaySettings settings, const RippleWave *waves, int waveCount) {
-    Camera camera = fittedCamera(rect, size, settings.below, settings.angle);
-    CGFloat halfWidth = size.width / 2;
-    CGFloat halfHeight = size.height / 2;
-    CGPoint frontLeft = project(camera, -halfWidth, -halfHeight, 0).position;
-    CGPoint frontRight = project(camera, halfWidth, -halfHeight, 0).position;
-    CGPoint backRight = project(camera, halfWidth, halfHeight, 0).position;
-    CGPoint backLeft = project(camera, -halfWidth, halfHeight, 0).position;
-
-    CGContextSetLineWidth(ctx, 0.8);
-    CGContextSetRGBStrokeColor(ctx, 0.28, 0.53, 0.72, 0.40);
-    CGPoint padOutline[] = {frontLeft, frontRight, backRight, backLeft};
-    CGContextAddLines(ctx, padOutline, 4);
-    CGContextClosePath(ctx);
-    CGContextStrokePath(ctx);
+    Camera camera = fittedCamera(rect, size, settings);
+    CGFloat halfWidth = (camera.acrossY ? size.height : size.width) / 2;
+    CGFloat halfDepth = (camera.acrossY ? size.width : size.height) / 2;
     if (settings.axes) {
-        NSFont *font = [NSFont monospacedDigitSystemFontOfSize:10 weight:NSFontWeightMedium];
-        label(@"X", NSMakePoint(frontRight.x + 8, frontRight.y - 6), font, mutedText());
-        label(@"Y", NSMakePoint(backRight.x + 8, backRight.y - 6), font, mutedText());
+        CGPoint frontLeft = projectCameraAxes(camera, -halfWidth, -halfDepth, 0).position;
+        CGPoint frontRight = projectCameraAxes(camera, halfWidth, -halfDepth, 0).position;
+        CGPoint backRight = projectCameraAxes(camera, halfWidth, halfDepth, 0).position;
+        CGPoint backLeft = projectCameraAxes(camera, -halfWidth, halfDepth, 0).position;
+        CGContextSetLineWidth(ctx, 0.8);
+        CGContextSetRGBStrokeColor(ctx, 0.28, 0.53, 0.72, 0.40);
+        CGPoint padOutline[] = {frontLeft, frontRight, backRight, backLeft};
+        CGContextAddLines(ctx, padOutline, 4);
+        CGContextClosePath(ctx);
+        CGContextStrokePath(ctx);
 
-        CGFloat axisX = -halfWidth - 0.6, axisY = -halfHeight;
-        CGPoint start = project(camera, axisX, axisY, 0).position;
-        CGPoint end = project(camera, axisX, axisY, -PlotDepth).position;
+        NSFont *font = [NSFont monospacedDigitSystemFontOfSize:10 weight:NSFontWeightMedium];
+        label(camera.acrossY ? @"Y" : @"X", NSMakePoint(frontRight.x + 8, frontRight.y - 6), font, mutedText());
+        label(camera.acrossY ? @"X" : @"Y", NSMakePoint(backRight.x + 8, backRight.y - 6), font, mutedText());
+
+        CGFloat axisX = -halfWidth - 0.6, axisY = -halfDepth;
+        CGPoint start = projectCameraAxes(camera, axisX, axisY, 0).position;
+        CGPoint end = projectCameraAxes(camera, axisX, axisY, -PlotDepth).position;
         line(ctx, start, end);
         int tickStep = start.y - end.y >= 82 ? 2 : 4;
         for (int tick = 0; tick <= AxisTickLimit; tick += tickStep) {
-            CGPoint mark = project(camera, axisX, axisY, -PlotDepth * axisFraction(tick)).position;
+            CGPoint mark = projectCameraAxes(camera, axisX, axisY, -PlotDepth * axisFraction(tick)).position;
             line(ctx, CGPointMake(mark.x - 4, mark.y), mark);
             NSString *value = [NSString stringWithFormat:@"%d", tick];
             CGFloat width = [value sizeWithAttributes:@{NSFontAttributeName: font}].width;
@@ -443,14 +450,15 @@ static void drawPointCloud(CGContextRef ctx, NSRect rect, NSRect viewport, const
             points[count++] = (CloudPoint){project(camera, padX, padY, z), pointColorFraction(field, x, y)};
         }
     }
+    CGFloat focusX = size.width * (field->focusX - 0.5);
     CGFloat focusY = size.height * (field->focusY - 0.5);
-    CGFloat focusDepth = project(camera, 0, focusY, -PlotDepth * axisFraction(field->focusPressure)).viewDepth;
+    CGFloat focusDepth = project(camera, focusX, focusY, -PlotDepth * axisFraction(field->focusPressure)).viewDepth;
     qsort(points, count, sizeof(*points), compareCloudDepth);
-    drawPointSprites(ctx, viewport, camera, points, count, focusDepth, fmax(0.1, halfHeight * camera.cosElevation), settings.palette);
+    drawPointSprites(ctx, viewport, camera, points, count, focusDepth, fmax(0.1, halfDepth * camera.cosElevation), settings.palette);
     free(points);
 }
 
-static void drawTop(CGContextRef ctx, NSRect rect, const PressureField *field, NSSize size, int palette) {
+static void drawTop(CGContextRef ctx, NSRect rect, const PressureField *field, NSSize size, int palette, BOOL axes) {
     CGFloat aspect = size.height / size.width;
     CGFloat width = MIN(NSWidth(rect), NSHeight(rect) / aspect);
     NSRect pad = NSMakeRect(NSMidX(rect) - width / 2, NSMidY(rect) - width * aspect / 2, width, width * aspect);
@@ -463,12 +471,18 @@ static void drawTop(CGContextRef ctx, NSRect rect, const PressureField *field, N
         }
     }
     CGContextSaveGState(ctx);
+    CGContextClipToRect(ctx, pad);
     CGContextSetInterpolationQuality(ctx, kCGInterpolationLow);
-    drawBitmap(ctx, pad, pixels, field->columns, field->rows);
+    // Align the texel centers with the physical sample positions, including the two outermost points.
+    CGFloat halfStepX = NSWidth(pad) / (2 * (field->columns - 1));
+    CGFloat halfStepY = NSHeight(pad) / (2 * (field->rows - 1));
+    drawBitmap(ctx, NSInsetRect(pad, -halfStepX, -halfStepY), pixels, field->columns, field->rows);
     CGContextRestoreGState(ctx);
-    CGContextSetRGBStrokeColor(ctx, 0.33, 0.56, 0.75, 0.7);
-    CGContextSetLineWidth(ctx, 1);
-    CGContextStrokeRect(ctx, pad);
+    if (axes) {
+        CGContextSetRGBStrokeColor(ctx, 0.33, 0.56, 0.75, 0.7);
+        CGContextSetLineWidth(ctx, 1);
+        CGContextStrokeRect(ctx, pad);
+    }
     for (int i = 0; i < field->count; i++) {
         TrackpadContact touch = field->contacts[i];
         CGFloat x = NSMinX(pad) + touch.x * NSWidth(pad);
@@ -563,7 +577,7 @@ static void drawChart(CGContextRef ctx, NSRect box, PressureView view, const Pre
         drawPointCloud(ctx, plot, viewport, field, size, settings, waves, waveCount);
     } else if (view == PressureViewTop) {
         drawTop(ctx, NSMakeRect(NSMinX(box) + 19, NSMinY(box) + 12, NSWidth(box) - 38, NSHeight(box) - 50),
-                field, size, settings.palette);
+                field, size, settings.palette, settings.axes);
     } else {
         CGFloat leftInset = settings.axes ? 48 : 20;
         CGFloat bottomInset = settings.axes ? 24 : 14;
@@ -614,7 +628,7 @@ static void drawDashboard(CGContextRef ctx, NSRect bounds, const PressureField *
 
 static BOOL pressureRippleOrigin(TrackpadFrame frame, NSSize size, PressureDisplaySettings settings, CGPoint *origin) {
     PressureField field;
-    buildField(&field, frame, settings);
+    buildField(&field, frame, size, settings);
     if (field.peak <= 0) return NO;
     *origin = CGPointMake(size.width * (field.peakX / (CGFloat)(field.columns - 1) - 0.5),
                           size.height * (field.peakY / (CGFloat)(field.rows - 1) - 0.5));
@@ -631,8 +645,8 @@ static NSArray<NSNumber *> *cameraAngles(void) {
 }
 
 enum { PreviewHistoryCapacity = 128, RippleHistoryCapacity = 32 };
-static const NSTimeInterval DefaultPreviewDelay = 0.5;
-static const NSTimeInterval MaximumPreviewDelay = 2.0;
+static const NSTimeInterval DefaultPreviewDelay = 0.1;
+static const NSTimeInterval MaximumPreviewDelay = 0.5;
 static const NSTimeInterval PreviewWindow = 0.5;
 
 typedef struct {
@@ -744,6 +758,7 @@ static NSTimeInterval previewTime(PressureDisplaySettings settings, NSTimeInterv
     PreviewHistory _previewHistory;
     NSTimeInterval _lastTemporalUpdate;
     float _temporalColors[MaxRows][MaxColumns];
+    CGFloat _temporalFocusX;
     CGFloat _temporalFocusY;
     CGFloat _temporalFocusPressure;
     CGFloat _temporalColorStrength;
@@ -768,6 +783,7 @@ static NSTimeInterval previewTime(PressureDisplaySettings settings, NSTimeInterv
         .angle = (int)[defaults integerForKey:@"pressureAngle"],
         .primaryView = (PressureView)MIN(3, MAX(0, [defaults integerForKey:@"pressurePrimaryView"])),
         .below = [defaults boolForKey:@"pressureCameraBelow"],
+        .cameraAcrossY = [defaults boolForKey:@"pressureCameraAcrossY"],
         .ripples = ![defaults objectForKey:@"pressureRipples"] || [defaults boolForKey:@"pressureRipples"],
         .axes = [defaults boolForKey:@"pressureAxes"],
         .temporalSmoothing = [defaults boolForKey:@"pressureTemporalSmoothing"],
@@ -779,7 +795,8 @@ static NSTimeInterval previewTime(PressureDisplaySettings settings, NSTimeInterv
     };
     if (![cameraAngles() containsObject:@(_settings.angle)]) _settings.angle = 20;
     _readout.textColor = backgroundText(_settings.background);
-    buildField(&_field, (TrackpadFrame){0}, _settings);
+    buildField(&_field, (TrackpadFrame){0}, _sensorSize, _settings);
+    _temporalFocusX = 0.5;
     _temporalFocusY = 0.5;
 
     _settingsButton = [self toolbarButton:L(@"Settings…") action:@selector(showSettings:) width:88 offset:24];
@@ -853,7 +870,7 @@ static NSTimeInterval previewTime(PressureDisplaySettings settings, NSTimeInterv
     NSTextField *label = [NSTextField labelWithString:title];
     label.frame = NSMakeRect(16, y, 124, 22);
     [content addSubview:label];
-    NSPopUpButton *popup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(142, y - 3, 156, 27) pullsDown:NO];
+    NSPopUpButton *popup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(142, y - 3, 188, 27) pullsDown:NO];
     [popup addItemsWithTitles:choices];
     [popup selectItemAtIndex:selected];
     popup.tag = tag;
@@ -864,7 +881,7 @@ static NSTimeInterval previewTime(PressureDisplaySettings settings, NSTimeInterv
 }
 
 typedef NS_ENUM(NSInteger, PressureSetting) {
-    PressureSettingPalette, PressureSettingView, PressureSettingSide, PressureSettingAngle, PressureSettingDensity
+    PressureSettingPalette, PressureSettingView, PressureSettingSide, PressureSettingDirection, PressureSettingAngle, PressureSettingDensity
 };
 
 - (void)showSettings:(NSButton *)sender {
@@ -876,14 +893,17 @@ typedef NS_ENUM(NSInteger, PressureSetting) {
         _settingsPopover = [NSPopover new];
         _settingsPopover.behavior = NSPopoverBehaviorTransient;
         _settingsPopover.contentViewController = [NSViewController new];
-        NSView *content = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 312, 374)];
+        NSView *content = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 344, 405)];
         _settingsPopover.contentViewController.view = content;
         [self addSetting:L(@"Pressure palette") choices:@[L(@"Lavender"), L(@"Mint"), L(@"Amber"), L(@"Rose")]
-                 selected:_settings.palette tag:PressureSettingPalette y:339 to:content];
+                 selected:_settings.palette tag:PressureSettingPalette y:370 to:content];
         [self addSetting:L(@"Main view") choices:@[L(@"3D point cloud"), L(@"Top view"), L(@"Front view"), L(@"Side view")]
-                 selected:_settings.primaryView tag:PressureSettingView y:308 to:content];
+                 selected:_settings.primaryView tag:PressureSettingView y:339 to:content];
         [self addSetting:L(@"Camera side") choices:@[L(@"Above"), L(@"Below")]
-                 selected:_settings.below tag:PressureSettingSide y:277 to:content];
+                 selected:_settings.below tag:PressureSettingSide y:308 to:content];
+
+        [self addSetting:L(@"Camera direction") choices:@[L(@"Perpendicular to X"), L(@"Perpendicular to Y")]
+                 selected:_settings.cameraAcrossY tag:PressureSettingDirection y:277 to:content];
 
         NSMutableArray<NSString *> *angles = [NSMutableArray array];
         for (NSNumber *angle in cameraAngles()) [angles addObject:[NSString stringWithFormat:@"%@°", angle]];
@@ -897,14 +917,14 @@ typedef NS_ENUM(NSInteger, PressureSetting) {
         [content addSubview:radius];
         NSSlider *radiusSlider = [NSSlider sliderWithValue:_settings.radiusPercent minValue:MinRadiusPercent
                                                 maxValue:MaxRadiusPercent target:self action:@selector(radiusChanged:)];
-        radiusSlider.frame = NSMakeRect(142, 185, 103, 22);
+        radiusSlider.frame = NSMakeRect(142, 185, 120, 22);
         radiusSlider.continuous = YES;
         radiusSlider.accessibilityLabel = radius.stringValue;
         [content addSubview:radiusSlider];
         _radiusValue = [NSTextField labelWithString:[self radiusDescription]];
         _radiusValue.alignment = NSTextAlignmentRight;
         _radiusValue.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular];
-        _radiusValue.frame = NSMakeRect(248, 184, 49, 22);
+        _radiusValue.frame = NSMakeRect(265, 184, 65, 22);
         [content addSubview:_radiusValue];
 
         NSButton *ripples = [NSButton checkboxWithTitle:L(@"Show ripples") target:self action:@selector(ripplesChanged:)];
@@ -925,14 +945,14 @@ typedef NS_ENUM(NSInteger, PressureSetting) {
         [content addSubview:delay];
         _delaySlider = [NSSlider sliderWithValue:_settings.previewDelay minValue:0 maxValue:MaximumPreviewDelay
                                          target:self action:@selector(delayChanged:)];
-        _delaySlider.frame = NSMakeRect(142, 59, 103, 22);
+        _delaySlider.frame = NSMakeRect(142, 59, 120, 22);
         _delaySlider.continuous = YES;
         _delaySlider.accessibilityLabel = delay.stringValue;
         [content addSubview:_delaySlider];
         _delayValue = [NSTextField labelWithString:@""];
         _delayValue.alignment = NSTextAlignmentRight;
         _delayValue.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular];
-        _delayValue.frame = NSMakeRect(248, 58, 49, 22);
+        _delayValue.frame = NSMakeRect(265, 58, 65, 22);
         [content addSubview:_delayValue];
         [self updateDelayControls];
         NSTextField *background = [NSTextField labelWithString:L(@"Background color")];
@@ -965,6 +985,10 @@ typedef NS_ENUM(NSInteger, PressureSetting) {
             _settings.below = choice == 1;
             [defaults setBool:_settings.below forKey:@"pressureCameraBelow"];
             break;
+        case PressureSettingDirection:
+            _settings.cameraAcrossY = choice == 1;
+            [defaults setBool:_settings.cameraAcrossY forKey:@"pressureCameraAcrossY"];
+            break;
         case PressureSettingAngle:
             _settings.angle = cameraAngles()[choice].intValue;
             [defaults setInteger:_settings.angle forKey:@"pressureAngle"];
@@ -972,7 +996,7 @@ typedef NS_ENUM(NSInteger, PressureSetting) {
         case PressureSettingDensity:
             _settings.density = (int)choice;
             [defaults setInteger:choice forKey:@"pressureDensity"];
-            buildField(&_field, _previous, _settings);
+            buildField(&_field, _previous, _sensorSize, _settings);
             memset(_temporalColors, 0, sizeof(_temporalColors));
             _previous.fingers = -2;
             break;
@@ -1003,7 +1027,7 @@ typedef NS_ENUM(NSInteger, PressureSetting) {
 }
 
 - (void)delayChanged:(NSSlider *)slider {
-    _settings.previewDelay = round(slider.doubleValue * 10) / 10;
+    _settings.previewDelay = round(slider.doubleValue * 100) / 100;
     [NSUserDefaults.standardUserDefaults setDouble:_settings.previewDelay forKey:@"pressurePreviewDelay"];
     [self updateDelayControls];
     self.needsDisplay = YES;
@@ -1012,12 +1036,11 @@ typedef NS_ENUM(NSInteger, PressureSetting) {
 - (void)updateDelayControls {
     _delaySlider.enabled = _settings.temporalSmoothing;
     _delaySlider.doubleValue = _settings.previewDelay;
-    _delayValue.stringValue = [NSString localizedStringWithFormat:L(@"%.1f s"), _settings.previewDelay];
+    _delayValue.stringValue = [NSString localizedStringWithFormat:L(@"%.2f s"), _settings.previewDelay];
 }
 
 - (NSString *)radiusDescription {
-    return [NSNumberFormatter localizedStringFromNumber:@(_settings.radiusPercent / 100.0)
-                                             numberStyle:NSNumberFormatterPercentStyle];
+    return [NSString localizedStringWithFormat:L(@"%.2f cm"), DefaultPressureRadiusCM * _settings.radiusPercent / 100.0];
 }
 
 - (void)radiusChanged:(NSSlider *)slider {
@@ -1025,7 +1048,7 @@ typedef NS_ENUM(NSInteger, PressureSetting) {
     [NSUserDefaults.standardUserDefaults setInteger:_settings.radiusPercent forKey:@"pressureRadiusPercent"];
     slider.integerValue = _settings.radiusPercent;
     _radiusValue.stringValue = [self radiusDescription];
-    buildField(&_field, _previous, _settings);
+    buildField(&_field, _previous, _sensorSize, _settings);
     if (_settings.temporalSmoothing) [self updateTemporalAppearance:NSProcessInfo.processInfo.systemUptime];
     self.needsDisplay = YES;
 }
@@ -1054,6 +1077,7 @@ typedef NS_ENUM(NSInteger, PressureSetting) {
 - (void)resetTemporalPreview {
     _previewHistory.count = 0;
     _lastTemporalUpdate = 0;
+    _temporalFocusX = 0.5;
     _temporalFocusY = 0.5;
     _temporalFocusPressure = 0;
     _temporalColorStrength = 0;
@@ -1081,12 +1105,15 @@ typedef NS_ENUM(NSInteger, PressureSetting) {
     CGFloat delta = _lastTemporalUpdate > 0 ? now - _lastTemporalUpdate : 1.0 / 30;
     _lastTemporalUpdate = now;
     CGFloat gain = 1 - exp(-delta / 0.11);
+    CGFloat focusX = _field.peak > 0 ? _field.peakX / (CGFloat)(_field.columns - 1) : 0.5;
     CGFloat focusY = _field.peak > 0 ? _field.peakY / (CGFloat)(_field.rows - 1) : 0.5;
     CGFloat targetStrength = _field.peak > _field.minimum ? 1 : 0;
+    CGFloat nextX = settleValue(focusX, _temporalFocusX, gain);
     CGFloat nextY = settleValue(focusY, _temporalFocusY, gain);
     CGFloat nextPressure = settleValue(_field.peak, _temporalFocusPressure, gain);
     CGFloat nextStrength = settleValue(targetStrength, _temporalColorStrength, gain);
-    BOOL changed = nextY != _temporalFocusY || nextPressure != _temporalFocusPressure || nextStrength != _temporalColorStrength;
+    BOOL changed = nextX != _temporalFocusX || nextY != _temporalFocusY || nextPressure != _temporalFocusPressure || nextStrength != _temporalColorStrength;
+    _field.focusX = _temporalFocusX = nextX;
     _field.focusY = _temporalFocusY = nextY;
     _field.focusPressure = _temporalFocusPressure = nextPressure;
     _field.colorStrength = _temporalColorStrength = nextStrength;
@@ -1126,7 +1153,7 @@ typedef NS_ENUM(NSInteger, PressureSetting) {
         (frame.fingers > 0 && memcmp(frame.contacts, _previous.contacts, sizeof(frame.contacts)) != 0);
     if (changed) {
         _previous = frame;
-        int strongest = buildField(&_field, frame, _settings);
+        int strongest = buildField(&_field, frame, _sensorSize, _settings);
         if (_field.count > 0) {
             TrackpadContact peak = _field.contacts[strongest];
             NSString *format = _settings.temporalSmoothing ?
