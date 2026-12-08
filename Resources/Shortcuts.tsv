@@ -1,0 +1,264 @@
+# Group	English title	Simplified Chinese title	Keys (C=Command, O=Option, S=Shift, T=Control)
+mac	Cut	剪切	C+X
+mac	Copy	拷贝	C+C
+mac	Paste	粘贴	C+V
+mac	Undo	撤销	C+Z
+mac	Redo	重做	CS+Z
+mac	Select All	全选	C+A
+mac	Find	搜索	C+F
+mac	Find Next	下一条搜索结果	C+G
+mac	Find Previous	上一条搜索结果	CS+G
+mac	New	新建	C+N
+mac	Open	打开	C+O
+mac	Save	存储	C+S
+mac	Print	打印	C+P
+mac	Close Window or Tab	关闭窗口或标签页	C+W
+mac	Close All App Windows	关闭应用内所有窗口	CO+W
+mac	Quit App	退出应用	C+Q
+mac	Minimize	最小化	C+M
+mac	Minimize All App Windows	最小化应用内所有窗口	CO+M
+mac	Hide App	隐藏应用	C+H
+mac	Hide Other Apps	隐藏其他应用	CO+H
+mac	Force Quit Apps	强制退出面板	CO+Esc
+mac	Current App Settings	当前应用设置	C+,
+mac	Spotlight	Spotlight	C+Space
+mac	Emoji and Symbols	表情与符号	CT+Space
+mac	Full Screen	全屏	CT+F
+mac	Switch Recent Apps	切换最近的应用	C+Tab
+mac	Switch App Windows	切换同应用窗口	C+`
+mac	Switch App Windows in Reverse	倒序切换同应用窗口	CS+`
+mac	Capture Entire Screen	全屏截图	CS+3
+mac	Capture Selection	选区截图	CS+4
+mac	Screenshot and Recording Tools	截图和录屏面板	CS+5
+mac	Copy Entire Screen to Clipboard	全屏截图到剪贴板	CTS+3
+mac	Copy Screen Selection to Clipboard	选区截图到剪贴板	CTS+4
+mac	Lock Screen	锁定屏幕	CT+Q
+mac	Log Out with Confirmation	退出登录并确认	CS+Q
+mac	Log Out	退出登录	COS+Q
+mac	Toggle Dock	显示或隐藏程序坞	CO+D
+mac	Previous Input Source	切换上一输入法	T+Space
+mac	Next Input Source	切换下一输入法	OT+Space
+mac	Mission Control	Mission Control	T+↑
+mac	Show Current App Windows	显示当前应用的窗口	T+↓
+mac	Move to Desktop on the Left	切换左侧桌面	T+←
+mac	Move to Desktop on the Right	切换右侧桌面	T+→
+mac	Focus Search Field	定位搜索栏	CO+F
+mac	Toggle App Toolbar	显示或隐藏应用工具栏	CO+T
+mac	Toggle Inspector	显示或隐藏检查器	CO+I
+mac	Help Menu	帮助菜单	CS+/
+mac	Bold	粗体	C+B
+mac	Italic	斜体	C+I
+mac	Underline	下划线	C+U
+mac	Add Link	添加链接	C+K
+mac	Fonts Panel	字体面板	C+T
+mac	Look Up Word	查询词义	CT+D
+mac	Spelling and Grammar Panel	拼写和语法窗口	CS+;
+mac	Find Spelling Issue	查找拼写问题	C+;
+mac	Delete Previous Word	向前删一个词	O+Delete
+mac	Forward Delete	向后删字符	Forward Delete
+mac	Delete Previous Character	向前删字符	T+H
+mac	Delete Next Character (Control)	向后删字符（Control）	T+D
+mac	Cut to End of Paragraph	从光标剪切到段尾	T+K
+mac	Paste Text Cut with Control-K	粘贴用 Control-K 剪切的文字	T+Y
+mac	Page Up	向上翻页	Page Up
+mac	Page Down	向下翻页	Page Down
+mac	Scroll to Document Start	滚到文档顶部	Home
+mac	Scroll to Document End	滚到文档底部	End
+mac	Move to Document Start	光标移到文档开头	C+↑
+mac	Move to Document End	光标移到文档结尾	C+↓
+mac	Move to Line Start	光标移到行首	C+←
+mac	Move to Line End	光标移到行尾	C+→
+mac	Move to Previous Word	光标退到上一个词	O+←
+mac	Move to Next Word	光标进到下一个词	O+→
+mac	Select to Document Start	选到文档开头	CS+↑
+mac	Select to Document End	选到文档结尾	CS+↓
+mac	Select to Line Start	选到行首	CS+←
+mac	Select to Line End	选到行尾	CS+→
+mac	Extend Selection Up	向上扩展选择	S+↑
+mac	Extend Selection Down	向下扩展选择	S+↓
+mac	Select One Character Left	向左选一个字符	S+←
+mac	Select One Character Right	向右选一个字符	S+→
+mac	Select to Paragraph Start	选到段落开头	OS+↑
+mac	Select to Paragraph End	选到段落结尾	OS+↓
+mac	Select One Word Left	向左选一个词	OS+←
+mac	Select One Word Right	向右选一个词	OS+→
+mac	Line Start (Control)	行首（Control）	T+A
+mac	Line End (Control)	行尾（Control）	T+E
+mac	Move One Character Right (Control)	光标向右（Control）	T+F
+mac	Move One Character Left (Control)	光标向左（Control）	T+B
+mac	Center Cursor in View	把光标滚动到可视区中间	T+L
+mac	Move Up One Line	光标上移一行	T+P
+mac	Move Down One Line	光标下移一行	T+N
+mac	Insert Line Break After Cursor	在光标后插入换行	T+O
+mac	Transpose Characters at Cursor	交换光标前后两个字符	T+T
+mac	Align Left	左对齐	CS+[
+mac	Align Right	右对齐	CS+]
+mac	Center Align	居中对齐	CS+\
+mac	Copy Style	拷贝样式	CO+C
+mac	Paste Style	粘贴样式	CO+V
+mac	Paste and Match Style	粘贴并匹配样式	COS+V
+finderKeys	Finder · Duplicate	Finder · 制作副本	C+D
+finderKeys	Finder · Eject Volume	Finder · 推出卷	C+E
+finderKeys	Finder · Find	Finder · 搜索	C+F
+finderKeys	Finder · Get Info	Finder · 显示简介	C+I
+finderKeys	Finder · Show Original	Finder · 显示原身	C+R
+finderKeys	Finder · Computer	Finder · 电脑	CS+C
+finderKeys	Finder · Desktop	Finder · 桌面	CS+D
+finderKeys	Finder · Recents	Finder · 最近使用	CS+F
+finderKeys	Finder · Go to Folder	Finder · 前往文件夹	CS+G
+finderKeys	Finder · Home Folder	Finder · 用户主目录	CS+H
+finderKeys	Finder · iCloud Drive	Finder · iCloud Drive	CS+I
+finderKeys	Finder · Network	Finder · 网络	CS+K
+finderKeys	Finder · Downloads	Finder · 下载	CO+L
+finderKeys	Finder · New Folder	Finder · 新建文件夹	CS+N
+finderKeys	Finder · New Folder with Selection	Finder · 新建包含所选项的文件夹	CT+N
+finderKeys	Finder · Documents	Finder · 文稿	CS+O
+finderKeys	Finder · Preview Pane	Finder · 预览栏	CS+P
+finderKeys	Finder · AirDrop Window	Finder · AirDrop 窗口	CS+R
+finderKeys	Finder · Tab Bar	Finder · 标签页栏	CS+T
+finderKeys	Finder · Utilities	Finder · 实用工具	CS+U
+finderKeys	Finder · Add to Dock	Finder · 添加到程序坞	CTS+T
+finderKeys	Finder · Add to Sidebar	Finder · 添加到侧边栏	CT+T
+finderKeys	Finder · Path Bar	Finder · 路径栏	CO+P
+finderKeys	Finder · Sidebar	Finder · 侧边栏	CO+S
+finderKeys	Finder · Status Bar	Finder · 状态栏	C+/
+finderKeys	Finder · Show View Options	Finder · 显示视图选项	C+J
+finderKeys	Finder · Connect to Server	Finder · 连接服务器	C+K
+finderKeys	Finder · Make Alias	Finder · 制作替身	CT+A
+finderKeys	Finder · New Window	Finder · 新窗口	C+N
+finderKeys	Finder · Smart Folder	Finder · 智能文件夹	CO+N
+finderKeys	Finder · New Tab	Finder · 新标签页	C+T
+finderKeys	Finder · Toolbar	Finder · 工具栏	CO+T
+finderKeys	Finder · Move Clipboard Items Here	Finder · 移动剪贴板项目到此处	CO+V
+finderKeys	Finder · Quick Look	Finder · 快速查看	C+Y
+finderKeys	Finder · Quick Look Slideshow	Finder · 快速查看幻灯片	CO+Y
+finderKeys	Finder · Icon View	Finder · 图标视图	C+1
+finderKeys	Finder · List View	Finder · 列表视图	C+2
+finderKeys	Finder · Column View	Finder · 分栏视图	C+3
+finderKeys	Finder · Gallery View	Finder · 画廊视图	C+4
+finderKeys	Finder · Previous Folder	Finder · 上一文件夹	C+[
+finderKeys	Finder · Next Folder	Finder · 下一文件夹	C+]
+finderKeys	Finder · Enclosing Folder	Finder · 上级文件夹	C+↑
+finderKeys	Finder · Open Enclosing Folder in New Window	Finder · 在新窗口打开上级文件夹	CT+↑
+finderKeys	Finder · Open Selection	Finder · 打开选中项目	C+↓
+finderKeys	Finder · Expand Selected Folder	Finder · 展开选中文件夹	→
+finderKeys	Finder · Collapse Selected Folder	Finder · 收起选中文件夹	←
+finderKeys	Finder · Move to Trash	Finder · 移到废纸篓	C+Delete
+finderKeys	Finder · Empty Trash with Confirmation	Finder · 清倒废纸篓并确认	CS+Delete
+finderKeys	Finder · Empty Trash	Finder · 清倒废纸篓	COS+Delete
+word	New Document	新建文档	C+N
+word	Open Document	打开文档	C+O
+word	Save Document	保存文档	C+S
+word	Save As	另存为	CS+S
+word	Print Document	打印文档	C+P
+word	Undo	撤销	C+Z
+word	Redo	重做	C+Y
+word	Cut	剪切	C+X
+word	Copy	复制	C+C
+word	Paste	粘贴	C+V
+word	Paste Text Only	仅粘贴文本	CS+V
+word	Paste Special	选择性粘贴	CT+V
+word	Copy Text Formatting	复制文字格式	CO+C
+word	Paste Text Formatting	粘贴文字格式	CO+V
+word	Find	查找	C+F
+word	Replace	替换	T+H
+word	Go To	定位	CO+G
+word	Spelling and Grammar	拼写和语法	CO+L
+word	Toggle Ribbon	展开或折叠功能区	CO+R
+word	Bold	粗体	C+B
+word	Italic	斜体	C+I
+word	Underline	下划线	C+U
+word	Font Settings	字体设置	C+D
+word	Increase Font Size One Point	字号增加一点	C+]
+word	Decrease Font Size One Point	字号缩小一点	C+[
+word	Align Left	左对齐	C+L
+word	Center Align	居中	C+E
+word	Align Right	右对齐	C+R
+word	Justify	两端对齐	C+J
+word	Single Line Spacing	单倍行距	C+1
+word	Double Line Spacing	双倍行距	C+2
+word	1.5 Line Spacing	1.5 倍行距	C+5
+word	Normal Style	正文样式	CS+N
+word	Heading 1	标题 1	CO+1
+word	Heading 2	标题 2	CO+2
+word	Heading 3	标题 3	CO+3
+word	Bulleted List	项目符号	CS+L
+word	Insert Comment	插入批注	CO+A
+word	Toggle Track Changes	切换修订	CS+E
+word	Insert Footnote	插入脚注	CO+F
+word	Insert Endnote	插入尾注	CO+E
+word	Insert Date Field	插入日期域	TS+D
+word	Insert Page Number Field	插入页码域	TS+P
+word	Update Fields	更新字段	F9
+word	Toggle Field Codes	切换字段代码	S+F9
+word	Insert Hyperlink	插入超链接	C+K
+excel	New Workbook	新建工作簿	C+N
+excel	Save Workbook	保存工作簿	C+S
+excel	Open Workbook	打开工作簿	C+O
+excel	Undo	撤销	C+Z
+excel	Format Cells	设置单元格格式	C+1
+excel	Fill Down	向下填充	C+D
+excel	Fill Right	向右填充	C+R
+excel	Insert Current Date	插入当前日期	T+;
+excel	Insert Current Time	插入当前时间	TS+;
+excel	Toggle Absolute and Relative References	切换绝对和相对引用	C+T
+excel	AutoSum	自动求和	CS+T
+excel	Toggle Filters	显示或隐藏筛选	CS+F
+powerpoint	New Presentation	新建演示文稿	C+N
+powerpoint	Save Presentation	保存演示文稿	C+S
+powerpoint	New Slide	新增幻灯片	CS+N
+powerpoint	Paste Special	选择性粘贴	CT+V
+powerpoint	Copy Formatting	复制格式	CS+C
+powerpoint	Paste Formatting	粘贴格式	CS+V
+powerpoint	Crop	裁剪	CS+M
+powerpoint	Promote List Item	提升列表层级	C+[
+powerpoint	Demote List Item	降低列表层级	C+]
+powerpoint	Bring to Front	移到顶层	CS+F
+powerpoint	Send to Back	移到底层	CS+B
+powerpoint	Bring Forward	向上一层	COS+F
+powerpoint	Send Backward	向下一层	COS+B
+chrome	New Tab	新标签页	C+T
+chrome	Close Tab	关闭标签页	C+W
+chrome	Reopen Closed Tab	重新打开关闭的标签页	CS+T
+chrome	Next Tab	下一个标签页	CO+→
+chrome	Previous Tab	上一个标签页	CO+←
+chrome	First Tab	第一标签页	C+1
+chrome	Last Tab	最后一个标签页	C+9
+chrome	Back	后退	C+[
+chrome	Forward	前进	C+]
+chrome	New Window	新窗口	C+N
+chrome	New Incognito Window	无痕窗口	CS+N
+chrome	Close Window	关闭窗口	CS+W
+chrome	Focus Address Bar	聚焦地址栏	C+L
+chrome	Reload	重新加载	C+R
+chrome	Reload Without Cache	跳过缓存重新加载	CS+R
+chrome	Add Bookmark	添加书签	C+D
+chrome	Toggle Bookmarks Bar	显示或隐藏书签栏	CS+B
+chrome	Bookmark Manager	书签管理器	CO+B
+chrome	History	历史记录	C+Y
+chrome	Show Downloads	显示下载	CS+J
+chrome	Find	查找	C+F
+chrome	Developer Tools	开发者工具	CO+I
+chrome	Save Web Page	存储网页	C+S
+chrome	Print Web Page	打印网页	C+P
+safari	New Tab	新标签页	C+T
+safari	Close Tab	关闭标签页	C+W
+safari	Reopen Closed Tab	重新打开关闭的标签页	CS+T
+safari	New Window	新窗口	C+N
+safari	New Private Window	新建私人浏览窗口	CS+N
+safari	Focus Smart Search Field	聚焦智能搜索栏	C+L
+safari	Reload	重新载入	C+R
+safari	Back	后退	C+[
+safari	Forward	前进	C+]
+safari	Next Tab	下一个标签页	T+Tab
+safari	Previous Tab	上一个标签页	TS+Tab
+safari	Add Bookmark	添加书签	C+D
+safari	Add to Reading List	添加到阅读列表	CS+D
+safari	Reader	阅读器	CS+R
+safari	Find	查找	C+F
+safari	Show History	显示历史记录	C+Y
+safari	Show Downloads	显示下载	CO+L
+system	Back	后退	C+[
+system	Forward	前进	C+]
+system	Show or Hide Desktop	显示或隐藏桌面	F11
+system	New Tab in Frontmost App	在前台应用新建标签页	C+T

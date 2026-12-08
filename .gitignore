@@ -1,0 +1,13 @@
+.DS_Store
+.build/
+dist/
+Release/
+*.app/
+*.dSYM/
+*.log
+*.csv
+*.jsonl
+.env
+.env.*
+*.p12
+*.mobileprovision

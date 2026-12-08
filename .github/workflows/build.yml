@@ -1,0 +1,27 @@
+name: macOS build
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check resources
+        run: |
+          plutil -lint Sources/Info.plist Resources/*/*.strings
+      - name: Build the standalone app
+        run: ./scripts/build.sh
+      - name: Verify the bundle
+        run: |
+          app=Release/MagicTouch.app
+          codesign --verify --strict --deep "$app"
+          test -x "$app/Contents/Helpers/haptic-calibration"
+          test -f "$app/Contents/Resources/zh-Hans.lproj/Localizable.strings"
+          test -f "$app/Contents/Resources/LICENSE"
+          test -f "$app/Contents/Resources/AppIcon.icns"
+          test -f "$app/Contents/Resources/StatusIconTemplate@2x.png"
+          otool -L "$app/Contents/MacOS/MagicTouch"
