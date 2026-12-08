@@ -2,7 +2,7 @@
 
 A macOS menu bar app for one-finger Force Click gestures and real-time 3D trackpad pressure visualization. Open a configurable action wheel, or use 3D Touch Mode to open the frontmost app’s native context menu and choose an item by releasing pressure.
 
-[简体中文](README.zh-Hans.md) · [使用说明](INSTRUCTIONS.md) · [开发手册](DEVELOPMENT.zh-Hans.md)
+[简体中文](README.zh-Hans.md) · [User guide](INSTRUCTIONS.md) · [开发手册](DEVELOPMENT.zh-Hans.md)
 
 ## Build and run
 

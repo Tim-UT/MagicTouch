@@ -4,7 +4,7 @@
 
 原生 macOS 菜单栏工具，可独立运行，无需额外安装 Hammerspoon。把单指重按和重按后的四向拖动映射到快捷键、Shell 命令、指定应用或系统动作。
 
-[使用说明](INSTRUCTIONS.md) · [开发手册](DEVELOPMENT.zh-Hans.md)
+[使用说明](INSTRUCTIONS.zh-Hans.md) · [开发手册](DEVELOPMENT.zh-Hans.md)
 
 ## 运行
 
